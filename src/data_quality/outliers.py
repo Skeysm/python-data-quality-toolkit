@@ -1,3 +1,5 @@
+
+import math
 from collections.abc import Sequence
 from numbers import Real
 from typing import Any
@@ -17,25 +19,45 @@ def detect_outliers(
         multiplier: IQR multiplier used to calculate boundaries.
 
     Returns:
-        A list of dictionaries containing the index,
-        value, lower bound and upper bound of each outlier.
+        A list containing the index, value, lower bound
+        and upper bound of each outlier.
 
     Raises:
-        ValueError: If the column is invalid or multiplier is invalid.
-        TypeError: If a non-numeric value is encountered.
+        TypeError: If records or numeric values have invalid types.
+        ValueError: If the column or multiplier is invalid.
     """
 
-    if not isinstance(column, str) or not column:
+    if not isinstance(records, list):
+        raise TypeError("records must be a list.")
+
+    if not isinstance(column, str) or not column.strip():
         raise ValueError("Column must be a non-empty string.")
 
-    if (
-        isinstance(multiplier, bool)
-        or not isinstance(multiplier, Real)
-    ):
+    if isinstance(multiplier, bool) or not isinstance(multiplier, Real):
         raise TypeError("Multiplier must be a real number.")
+
+    try:
+        multiplier = float(multiplier)
+    except OverflowError as exc:
+        raise ValueError("Multiplier must be finite.") from exc
+
+    if not math.isfinite(multiplier):
+        raise ValueError("Multiplier must be finite.")
 
     if multiplier <= 0:
         raise ValueError("Multiplier must be greater than zero.")
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise TypeError(
+                f"Record at index {index} must be a dictionary."
+            )
+
+    if not records:
+        return []
+
+    if not any(column in record for record in records):
+        raise ValueError(f"Column '{column}' does not exist.")
 
     values = []
 
@@ -50,7 +72,19 @@ def detect_outliers(
                 f"Non-numeric value found at index {index}."
             )
 
-        values.append((index, float(value)))
+        try:
+            numeric_value = float(value)
+        except OverflowError as exc:
+            raise ValueError(
+                f"Numeric value at index {index} is too large."
+            ) from exc
+
+        if not math.isfinite(numeric_value):
+            raise ValueError(
+                f"Non-finite value found at index {index}."
+            )
+
+        values.append((index, numeric_value))
 
     if len(values) < 4:
         return []

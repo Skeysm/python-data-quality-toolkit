@@ -1,42 +1,62 @@
 # Python Data Quality Toolkit
 
-A Python library for analyzing, validating, and improving the quality of structured data.
+A modular Python toolkit for analyzing, validating, and reporting the quality of structured datasets.
 
 ## Overview
 
-Python Data Quality Toolkit is an open-source project designed to identify missing values, analyze dataset columns, detect data inconsistencies, and generate quality reports.
+Python Data Quality Toolkit is an open-source Python project designed to help identify data quality issues in structured datasets.
 
-The project aims to provide a modular, reliable, and testable solution for data quality analysis using Python.
+It provides tools to analyze missing values, validate records, detect duplicates, identify numerical outliers, and generate data quality reports.
+
+The toolkit is designed with modularity, input validation, clear error handling, and automated testing in mind.
 
 ## Features
 
-### Current Features
-
+### Data Analysis
 - Missing value detection
-- Column-level data analysis
-- Missing value statistics
-- Unique value counting
+- Column-level statistics
+- Present and missing value counts
 - Missing value rate calculation
+- Unique value counting
 - Support for heterogeneous dictionaries
 
-### Planned Features
-
-- Configurable data validation rules
-- Type validation
+### Data Validation
 - Required field validation
+- Email format validation
 - Numeric range validation
-- String format validation
-- Detailed validation reports
-- JSON report generation
-- Automated testing with pytest
-- Performance benchmarking
+- Configurable validation rules
+- Record-level and dataset-level validation
+- Validation error reporting
+
+### Data Quality Detection
+- Duplicate record detection
+- Duplicate detection based on selected columns
+- Option to ignore records with missing values
+- Numerical outlier detection using the Interquartile Range (IQR) method
+
+### Data Import
+- CSV file loading
+- UTF-8 and UTF-8 BOM support
+- Header validation
+- Duplicate and empty column name detection
+- Inconsistent row length detection
+- Malformed CSV detection
+
+### Reporting
+- Total, valid, and invalid record counts
+- Total validation issue count
+- Validity rate calculation
+- Errors grouped by field
+- Detailed validation results
 
 ## Technologies
 
-- Python
+- Python 3.10+
 - pytest
-- Git
-- GitHub
+- pytest-cov
+- Ruff
+- setuptools
+- Git and GitHub
 
 ## Project Structure
 
@@ -46,24 +66,60 @@ python-data-quality-toolkit/
 │   └── data_quality/
 │       ├── __init__.py
 │       ├── analyzer.py
+│       ├── data_io.py
+│       ├── duplicates.py
+│       ├── engine.py
+│       ├── outliers.py
+│       ├── report.py
 │       └── validation.py
 ├── tests/
+│   ├── test_analyzer.py
+│   ├── test_data_io.py
+│   ├── test_duplicates.py
+│   ├── test_engine.py
+│   ├── test_outliers.py
+│   ├── test_report.py
+│   └── test_validation.py
 ├── examples/
-├── README.md
+│   └── sample_customers.csv
 ├── pyproject.toml
+├── README.md
 └── .gitignore
 ```
 
 ## Installation
 
-Installation instructions will be provided once the package configuration is finalized.
+Clone the repository:
+
+```bash
+git clone https://github.com/Skeysm/python-data-quality-toolkit.git
+cd python-data-quality-toolkit
+```
+
+Create and activate a virtual environment:
+
+```bash
+python -m venv .venv
+```
+
+On Windows PowerShell:
+
+```powershell
+.venv\Scripts\Activate.ps1
+```
+
+Install the package and development dependencies:
+
+```bash
+python -m pip install -e ".[dev]"
+```
 
 ## Usage
 
-Example:
+### 1. Analyze a dataset
 
 ```python
-from data_quality.analyzer import analyze_columns
+from data_quality import analyze_columns
 
 records = [
     {"name": "Alice", "age": 28},
@@ -76,4 +132,109 @@ results = analyze_columns(records)
 print(results)
 ```
 
-The analyzer returns column-level statistics, including missing values, present values, unique values, and
+The analyzer provides column-level statistics, including the number of present and missing values, missing value rates, and unique values.
+
+### 2. Load a CSV file
+
+```python
+from data_quality import load_csv
+
+records = load_csv("examples/sample_customers.csv")
+
+print(records)
+```
+
+The CSV loader returns a list of dictionaries and checks the file structure before loading its contents.
+
+### 3. Detect duplicate records
+
+```python
+from data_quality import detect_duplicates
+
+records = [
+    {"name": "Alice", "email": "alice@example.com"},
+    {"name": "Bob", "email": "bob@example.com"},
+    {"name": "Alice", "email": "alice@example.com"},
+]
+
+duplicates = detect_duplicates(records)
+
+print(duplicates)
+```
+
+Duplicate detection can also be restricted to selected columns.
+
+### 4. Detect numerical outliers
+
+```python
+from data_quality import detect_outliers
+
+records = [
+    {"age": 20},
+    {"age": 21},
+    {"age": 22},
+    {"age": 23},
+    {"age": 24},
+    {"age": 25},
+    {"age": 26},
+    {"age": 100},
+]
+
+outliers = detect_outliers(records, "age")
+
+print(outliers)
+```
+
+Outliers are identified using the Interquartile Range (IQR) method.
+
+## Testing
+
+The project includes an automated test suite covering the main modules and their edge cases.
+
+Run the tests:
+
+```bash
+python -m pytest
+```
+
+Run the tests with coverage:
+
+```bash
+python -m pytest --cov=data_quality --cov-report=term-missing
+```
+
+Run code quality checks:
+
+```bash
+ruff check .
+```
+
+**Current test status: 94 tests passing.**
+
+## Design Principles
+
+The project follows several development principles:
+
+- Modular architecture
+- Explicit input validation
+- Consistent error handling
+- Clear separation of responsibilities
+- Reusable functions
+- Automated testing
+- Compatibility with Python 3.10+
+
+## Project Status
+
+The core toolkit is implemented and tested.
+
+Future improvements may include:
+
+- JSON report export
+- Additional validation rules
+- Performance benchmarking
+- Support for additional data formats
+
+## License
+
+This project is licensed under the MIT License.
+See the [LICENSE](LICENSE) file for details.

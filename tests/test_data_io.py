@@ -1,3 +1,4 @@
+import csv
 
 import pytest
 
@@ -71,3 +72,50 @@ def test_load_csv_handles_utf8_bom(tmp_path):
 
     assert result[0]["name"] == "Alice"
     assert result[0]["email"] == "alice@example.com"
+
+
+def test_load_csv_rejects_empty_file(tmp_path):
+    csv_file = tmp_path / "empty.csv"
+    csv_file.write_text("", encoding="utf-8")
+
+    with pytest.raises(ValueError, match="empty or has no header"):
+        load_csv(csv_file)
+
+
+def test_load_csv_rejects_extra_fields(tmp_path):
+    csv_file = tmp_path / "extra.csv"
+
+    csv_file.write_text(
+        "name,age\n"
+        "Alice,32,extra\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="inconsistent number of fields"):
+        load_csv(csv_file)
+
+
+def test_load_csv_rejects_missing_fields(tmp_path):
+    csv_file = tmp_path / "missing_fields.csv"
+
+    csv_file.write_text(
+        "name,email,age\n"
+        "Alice,alice@example.com\n",
+        encoding="utf-8",
+    )
+
+    with pytest.raises(ValueError, match="inconsistent number of fields"):
+        load_csv(csv_file)
+
+
+def test_load_csv_rejects_malformed_csv(tmp_path):
+    csv_file = tmp_path / "malformed.csv"
+
+    csv_file.write_text(
+        'name,email\n'
+        'Alice,"alice@example.com\n',
+        encoding="utf-8",
+    )
+
+    with pytest.raises(csv.Error):
+        load_csv(csv_file)

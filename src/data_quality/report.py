@@ -1,3 +1,4 @@
+
 from collections import Counter
 from typing import Any
 
@@ -21,15 +22,15 @@ def generate_quality_report(
         for result in validation_results
     )
 
-    error_counts = Counter(
+    errors_by_field = Counter(
         issue["field"]
         for result in validation_results
         for issue in result["issues"]
     )
 
     validity_rate = (
-        (valid_records / total_records) * 100
-        if total_records > 0
+        round(valid_records / total_records * 100, 2)
+        if total_records
         else 0.0
     )
 
@@ -38,7 +39,7 @@ def generate_quality_report(
         "valid_records": valid_records,
         "invalid_records": invalid_records,
         "total_issues": total_issues,
-        "validity_rate": round(validity_rate, 2),
-        "errors_by_field": dict(error_counts),
+        "validity_rate": validity_rate,
+        "errors_by_field": dict(errors_by_field),
         "details": validation_results,
     }

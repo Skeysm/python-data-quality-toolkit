@@ -4,27 +4,45 @@ import re
 from typing import Any
 
 
+def _validate_records(records: list[dict[str, Any]]) -> None:
+    """Check that records is a list of dictionaries."""
+
+    if not isinstance(records, list):
+        raise TypeError("records must be a list.")
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise TypeError(
+                f"Record at index {index} must be a dictionary."
+            )
+
+
+def _validate_field_names(fields: list[str], parameter: str) -> None:
+    """Check that field names are provided as non-empty strings."""
+
+    if not isinstance(fields, list):
+        raise TypeError(f"{parameter} must be a list.")
+
+    for field in fields:
+        if not isinstance(field, str) or not field.strip():
+            raise ValueError(
+                f"Each field in {parameter} must be a non-empty string."
+            )
+
+
 def validate_required_fields(
     records: list[dict[str, Any]],
     required_fields: list[str],
 ) -> list[dict[str, Any]]:
-    """
-    Check that all required fields are present and non-empty.
+    """Check that all required fields are present and non-empty."""
 
-    A field is considered missing if:
-    - The key does not exist.
-    - Its value is None.
-    - Its value is an empty or whitespace-only string.
-
-    Returns a list of validation issues.
-    """
+    _validate_records(records)
+    _validate_field_names(required_fields, "required_fields")
 
     issues = []
 
     for row_number, record in enumerate(records, start=1):
-
         for field in required_fields:
-
             value = record.get(field)
 
             if (
@@ -49,12 +67,10 @@ def validate_email_format(
     records: list[dict[str, Any]],
     email_fields: list[str],
 ) -> list[dict[str, Any]]:
-    """
-    Validate the format of email addresses.
+    """Validate the format of email addresses."""
 
-    Missing or empty values are ignored because they are
-    handled separately by validate_required_fields().
-    """
+    _validate_records(records)
+    _validate_field_names(email_fields, "email_fields")
 
     issues = []
 
@@ -78,6 +94,7 @@ def validate_email_format(
 
     return issues
 
+
 def validate_numeric_range(
     value: float,
     field: str,
@@ -86,6 +103,34 @@ def validate_numeric_range(
     line: int | None = None,
 ) -> str | None:
     """Validate that a numeric value is within the allowed range."""
+
+    if not isinstance(field, str) or not field.strip():
+        raise ValueError("field must be a non-empty string.")
+
+    if line is not None and (
+        isinstance(line, bool)
+        or not isinstance(line, int)
+        or line < 1
+    ):
+        raise ValueError("line must be a positive integer.")
+
+    for name, bound in (
+        ("min_value", min_value),
+        ("max_value", max_value),
+    ):
+        if bound is not None:
+            if isinstance(bound, bool) or not isinstance(bound, (int, float)):
+                raise TypeError(f"{name} must be numeric.")
+
+            if not math.isfinite(bound):
+                raise ValueError(f"{name} must be finite.")
+
+    if (
+        min_value is not None
+        and max_value is not None
+        and min_value > max_value
+    ):
+        raise ValueError("min_value cannot exceed max_value.")
 
     location = f"Line {line}, field '{field}'" if line else f"Field '{field}'"
 

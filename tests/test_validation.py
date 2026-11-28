@@ -1,3 +1,4 @@
+import pytest
 
 from data_quality.validation import (
     validate_email_format,
@@ -163,3 +164,52 @@ def test_value_without_line_number():
     error = validate_numeric_range(5, "age", 18)
 
     assert error.startswith("Field 'age'")
+
+
+def test_required_fields_rejects_invalid_records():
+    with pytest.raises(TypeError, match="records must be a list"):
+        validate_required_fields("invalid", ["name"])
+
+
+def test_required_fields_rejects_invalid_record():
+    with pytest.raises(TypeError, match="index 1"):
+        validate_required_fields(
+            [{"name": "Alice"}, "invalid"],
+            ["name"],
+        )
+
+
+def test_required_fields_rejects_invalid_field_names():
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_required_fields(
+            [{"name": "Alice"}],
+            [""],
+        )
+
+
+def test_email_validation_rejects_invalid_records():
+    with pytest.raises(TypeError, match="records must be a list"):
+        validate_email_format("invalid", ["email"])
+
+
+def test_email_validation_rejects_invalid_field_names():
+    with pytest.raises(ValueError, match="non-empty string"):
+        validate_email_format(
+            [{"email": "alice@example.com"}],
+            [""],
+        )
+
+
+def test_numeric_range_rejects_inverted_bounds():
+    with pytest.raises(ValueError, match="cannot exceed"):
+        validate_numeric_range(25, "age", 100, 18)
+
+
+def test_numeric_range_rejects_non_finite_bounds():
+    with pytest.raises(ValueError, match="must be finite"):
+        validate_numeric_range(25, "age", min_value=float("inf"))
+
+
+def test_numeric_range_rejects_invalid_line():
+    with pytest.raises(ValueError, match="positive integer"):
+        validate_numeric_range(25, "age", line=0)

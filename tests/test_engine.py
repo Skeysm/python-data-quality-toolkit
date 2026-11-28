@@ -144,3 +144,28 @@ def test_validate_multiple_records():
 
 def test_validate_records_empty_list():
     assert validate_records([], {}) == []
+
+
+def test_validate_record_rejects_invalid_record():
+    with pytest.raises(TypeError, match="record must be a dictionary"):
+        validate_record("invalid", {})
+
+
+def test_validate_record_rejects_invalid_rules():
+    with pytest.raises(TypeError, match="rules must be a dictionary"):
+        validate_record({"age": 25}, [])
+
+
+def test_validate_record_rejects_invalid_field_name():
+    with pytest.raises(ValueError, match="non-empty strings"):
+        validate_record({"age": 25}, {"": [required]})
+
+
+def test_validate_record_rejects_non_list_validators():
+    with pytest.raises(TypeError, match="must be a list"):
+        validate_record({"age": 25}, {"age": required})
+
+
+def test_validate_records_checks_rules_with_empty_dataset():
+    with pytest.raises(TypeError, match="must be callable"):
+        validate_records([], {"age": ["not a function"]})

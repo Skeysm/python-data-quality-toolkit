@@ -1,7 +1,20 @@
 from typing import Any
 
 
-def count_missing_values(records):
+def count_missing_values(
+    records: list[dict[str, Any]],
+) -> dict[str, int]:
+    """Count missing values for each column."""
+
+    if not isinstance(records, list):
+        raise TypeError("records must be a list.")
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise TypeError(
+                f"Record at index {index} must be a dictionary."
+            )
+
     missing_counts = {}
 
     # Step 1: Discover all columns
@@ -18,13 +31,20 @@ def count_missing_values(records):
 
     return missing_counts
 
-def analyze_columns(records: list[dict[str, Any]]) -> dict:
-    """
-    Analyze each column in a dataset.
 
-    Returns statistics about missing values,
-    present values, distinct values, and missing rates.
-    """
+def analyze_columns(
+    records: list[dict[str, Any]],
+) -> dict[str, dict[str, Any]]:
+    """Analyze each column in a dataset."""
+
+    if not isinstance(records, list):
+        raise TypeError("records must be a list.")
+
+    for index, record in enumerate(records):
+        if not isinstance(record, dict):
+            raise TypeError(
+                f"Record at index {index} must be a dictionary."
+            )
 
     if not records:
         return {}

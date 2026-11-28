@@ -79,3 +79,50 @@ def test_report_counts_errors_by_field():
     report = generate_quality_report(records, rules)
 
     assert report["errors_by_field"]["age"] == 2
+
+
+def test_report_distinguishes_invalid_records_from_total_issues():
+    records = [
+        {"age": 15},
+        {"age": 101},
+        {"age": 24},
+    ]
+
+    rules = {
+        "age": [
+            lambda value: validate_numeric_range(value, "age", 18, 100),
+            lambda value: (
+                "Age must be even."
+                if value % 2 != 0
+                else None
+            ),
+        ],
+    }
+
+    report = generate_quality_report(records, rules)
+
+    assert report["total_records"] == 3
+    assert report["invalid_records"] == 2
+    assert report["total_issues"] == 4
+
+
+def test_report_counts_errors_across_multiple_fields():
+    records = [
+        {"age": 15, "height": 250},
+    ]
+
+    rules = {
+        "age": [
+            lambda value: validate_numeric_range(value, "age", 18, 100)
+        ],
+        "height": [
+            lambda value: validate_numeric_range(value, "height", 100, 220)
+        ],
+    }
+
+    report = generate_quality_report(records, rules)
+
+    assert report["errors_by_field"] == {
+        "age": 1,
+        "height": 1,
+    }

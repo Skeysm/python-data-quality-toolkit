@@ -1,7 +1,30 @@
+
 from collections.abc import Callable
 from typing import Any
 
 Validator = Callable[[Any], str | None]
+
+
+def _validate_rules(rules: dict[str, list[Validator]]) -> None:
+    """Check that validation rules are correctly configured."""
+
+    if not isinstance(rules, dict):
+        raise TypeError("rules must be a dictionary.")
+
+    for field, validators in rules.items():
+        if not isinstance(field, str) or not field.strip():
+            raise ValueError("Rule field names must be non-empty strings.")
+
+        if not isinstance(validators, list):
+            raise TypeError(
+                f"Validators for '{field}' must be a list."
+            )
+
+        for validator in validators:
+            if not callable(validator):
+                raise TypeError(
+                    f"Validator for '{field}' must be callable."
+                )
 
 
 def validate_record(
@@ -13,47 +36,37 @@ def validate_record(
     if not isinstance(record, dict):
         raise TypeError("record must be a dictionary.")
 
-    if not isinstance(rules, dict):
-        raise TypeError("rules must be a dictionary.")
+    _validate_rules(rules)
 
     issues = []
 
     for field, validators in rules.items():
-        if not isinstance(field, str):
-            raise TypeError("Rule field names must be strings.")
-
-        if not isinstance(validators, list):
-            raise TypeError(f"Validators for '{field}' must be a list.")
-
         value = record.get(field)
 
         for validator in validators:
-            if not callable(validator):
-                raise TypeError(
-                    f"Validator for '{field}' must be callable."
-                )
-
             try:
                 error = validator(value)
 
-                if error is not None:
-                    if not isinstance(error, str):
-                        raise TypeError(
-                            "Validator must return a string or None."
-                        )
-
-                    issues.append({
-                        "field": field,
-                        "message": error,
-                    })
-
-            except Exception as exc:  # noqa: BLE001
+            except (ValueError, TypeError, ArithmeticError, KeyError, AttributeError) as exc:
                 issues.append({
                     "field": field,
                     "message": (
                         f"Validator failed: {type(exc).__name__}: {exc}"
                     ),
                 })
+                continue
+
+            if error is not None:
+                if not isinstance(error, str):
+                    issues.append({
+                        "field": field,
+                        "message": "Validator must return a string or None.",
+                    })
+                else:
+                    issues.append({
+                        "field": field,
+                        "message": error,
+                    })
 
     return issues
 
@@ -66,6 +79,8 @@ def validate_records(
 
     if not isinstance(records, list):
         raise TypeError("records must be a list.")
+
+    _validate_rules(rules)
 
     results = []
 

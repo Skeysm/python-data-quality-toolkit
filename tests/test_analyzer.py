@@ -137,3 +137,14 @@ def test_count_missing_values_with_multiple_columns():
 
 def test_count_missing_values_empty_dataset():
     assert count_missing_values([]) == {}
+
+def test_count_missing_values_rejects_invalid_input():
+    with pytest.raises(TypeError, match="records must be a list"):
+        count_missing_values("invalid")
+
+
+def test_analyze_columns_rejects_invalid_record():
+    records = [{"name": "Alice"}, "invalid"]
+
+    with pytest.raises(TypeError, match="index 1"):
+        analyze_columns(records)

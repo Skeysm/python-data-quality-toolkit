@@ -73,3 +73,46 @@ def test_unhashable_values_raise_clear_error():
 
     with pytest.raises(TypeError, match="unhashable values"):
         detect_duplicates(records)
+
+
+def test_rejects_invalid_records():
+    with pytest.raises(TypeError, match="index 1"):
+        detect_duplicates([
+            {"name": "Alice"},
+            "invalid",
+        ])
+
+
+def test_rejects_invalid_subset():
+    with pytest.raises(ValueError, match="non-empty strings"):
+        detect_duplicates(
+            [{"name": "Alice"}],
+            subset=[""],
+        )
+
+
+def test_rejects_empty_subset():
+    with pytest.raises(ValueError, match="cannot be empty"):
+        detect_duplicates(
+            [{"name": "Alice"}],
+            subset=[],
+        )
+
+
+def test_ignore_missing_values():
+    records = [
+        {"email": None},
+        {"email": None},
+        {"email": "alice@example.com"},
+        {"email": "alice@example.com"},
+    ]
+
+    result = detect_duplicates(
+        records,
+        subset=["email"],
+        ignore_missing=True,
+    )
+
+    assert result == [
+        {"index": 3, "duplicate_of": 2}
+    ]
